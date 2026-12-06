@@ -29,3 +29,13 @@ verification. “The AI suggested it” is not a rationale.
 - **Consequences and risk:** Invalid or incomplete schemas raise deps.dev-attributed `invalid_response` errors. Missing repeated metadata fields default to empty values; the graph still requires a valid SELF root. If one endpoint fails, `gather` raises while its sibling request may continue until it finishes or is cancelled by its caller.
 - **Specification or acceptance criteria affected:** SPEC points 4.3, AC-02 and AC-03; concurrent requests, supply-chain fields, graph root/error validation, and handling of absent repeated fields
 - **Evidence that will verify it:** Both `test_deps_dev_requests_start_concurrently` and `test_source_adapters_translate_valid_responses` passed. Focused checks passed for empty optional fields and rejection of missing structure, invalid roots, duplicate roots, graph errors, and node errors. Only deps_dev.py file was changed.
+
+## Decision 4
+
+- **Context:** The cache methods were unimplemented. The contract requires concurrency-safe TTL expiry, LRU eviction, and live-entry counts.
+- **Options considered:** Store entries in a plain dictionary and track recency separately, or use an ordered mapping for LRU order.
+- **Decision:** Implemented an `OrderedDict` guarded by an `asyncio.Lock`. Entries expire based on monotonic-clock timestamps set at insertion. Reads move live entries to most-recently-used position without refreshing expiry. Inserts evict the least recently used entry when capacity is exceeded; `size()` removes expired entries before counting.
+- **Consequences and risk:** Non-finite or non-positive TTLs and non-positive capacities are rejected. Expiry cleanup scans stored entries, so cleanup cost grows linearly with cache capacity.
+- **Specification or acceptance criteria affected:** Cache TTL, insertion-fixed expiry, LRU eviction, concurrency safety, and live `size()` behavior.
+- **Evidence that will verify it:** `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run pytest -q tests/test_contract.py::test_cache_expires_and_evicts_lru` passed. Ruff check passed. Only `cache.py` file was changed.
+
