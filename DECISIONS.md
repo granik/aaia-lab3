@@ -39,3 +39,11 @@ verification. “The AI suggested it” is not a rationale.
 - **Specification or acceptance criteria affected:** Cache TTL, insertion-fixed expiry, LRU eviction, concurrency safety, and live `size()` behavior.
 - **Evidence that will verify it:** `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run pytest -q tests/test_contract.py::test_cache_expires_and_evicts_lru` passed. Ruff check passed. Only `cache.py` file was changed.
 
+## Decision 5
+
+- **Context:** The scanner’s scan and assess methods were unimplemented. The contract requires bounded, ordered package scans; concurrent source calls; complete-only caching; and coalesced requests.
+- **Options considered:** Run packages or sources sequentially OR use async tasks with concurrency limits and per-coordinate single-flight sharing.
+- **Decision:** Added a semaphore for package concurrency and gather-based tasks for stable result order and concurrent source calls. Added cache hit/miss handling and single-flight coalescing. Source failures are captured individually so successful sources still contribute partial assessments; only complete assessments are cached. Cancellation cleans up pending package and source tasks.
+- **Consequences and risks:** Unexpected source exceptions become safe, non-retryable unexpected failures attributed to that source. Cancellation behavior is covered by the focused orchestration tests; broader load and race scenarios are not covered by this focused run.
+- **Specification or acceptance criteria affected:** Source concurrency, package limits and order, cache policy and status, partial results, and single-flight cancellation behavior.
+- **Evidence that will verify it:** `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run pytest -q tests/test_contract.py -m orchestration` passed (5 tests). Ruff and mypy checks on service.py passed. Only service.py was changed.
