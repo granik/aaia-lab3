@@ -23,9 +23,9 @@ verification. “The AI suggested it” is not a rationale.
 
 ## Decision 3
 
-- Context:
-- Options considered:
-- Decision:
-- Consequences and risk:
-- Specification or acceptance criteria affected:
-- Evidence that will verify it:
+- **Context:** The deps.dev adapter was a TODO. The contract requires concurrent metadata and graph requests and validated supply-chain data.
+- **Options considered:** Perform the endpoint calls sequentially or concurrently; validate response structures locally or use the provided deps.dev schemas.
+- **Decision:** Used `asyncio.gather` to overlap both GET requests and the existing schema parser to validate the responses. The adapter returns licenses, publication time, and the count of DIRECT graph nodes. URL path components are encoded.
+- **Consequences and risk:** Invalid or incomplete schemas raise deps.dev-attributed `invalid_response` errors. Missing repeated metadata fields default to empty values; the graph still requires a valid SELF root. If one endpoint fails, `gather` raises while its sibling request may continue until it finishes or is cancelled by its caller.
+- **Specification or acceptance criteria affected:** SPEC points 4.3, AC-02 and AC-03; concurrent requests, supply-chain fields, graph root/error validation, and handling of absent repeated fields
+- **Evidence that will verify it:** Both `test_deps_dev_requests_start_concurrently` and `test_source_adapters_translate_valid_responses` passed. Focused checks passed for empty optional fields and rejection of missing structure, invalid roots, duplicate roots, graph errors, and node errors. Only deps_dev.py file was changed.
