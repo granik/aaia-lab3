@@ -4,8 +4,8 @@
 
 | Command | Exit | Concise result |
 | --- | ---: | --- |
-| `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run ruff check .` | 0 | All checks passed. |
-| `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run ruff format --check .` | 1 | `src/dependency_intelligence/service.py` would be reformatted; 31 other files are formatted. Left as-is because this verification task forbids code changes. |
+| `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run ruff check .` | 0 | All checks passed from `code/`. |
+| `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run ruff format --check .` | 0 | 30 files already formatted. |
 | `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run mypy src tests checks` | 0 | Success: no issues found in 26 source files. |
 | `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache uv run pytest` | 0 | 15 passed. |
 
@@ -58,11 +58,11 @@ Boundary being enforced: the tool rejects parent/hidden path components before r
 | AC-07 | `40b4235` T-05 orchestration; supplied API transport | `tests/test_contract.py::test_api_maps_complete_and_failed_reports` verifies HTTP 503 and `failed` when every source fails. |
 | AC-08 | `40b4235` T-05 orchestration; supplied API timeout boundary | `tests/test_contract.py::test_cancelling_final_waiter_cancels_sources` verifies cancellation propagation. A dedicated live/API total-deadline 504 check was not run. |
 | AC-09 | Supplied agent boundary (`agent_tool.py`; initial commit `dd821ed`) | `tests/test_contract.py::test_agent_tool_rejects_parent_escape`; direct tool check returned `invalid_manifest_path` for `../requirements.lock` without scanning. |
-| AC-10 | `3425452`, `2413a0f`, `51bb972`, `ffe23b7`, `40b4235` | Ruff lint, strict mypy, and all 15 tests pass. Ruff format check fails on `service.py`; documented readiness check passes. |
+| AC-10 | `3425452`, `2413a0f`, `51bb972`, `ffe23b7`, `40b4235` | Ruff lint, Ruff format, strict mypy, readiness, and all 15 tests pass using the relocated environment. |
 
 ## Human acceptance decision
 
 - Decision: accept with stated limitation
-- Evidence supporting the decision: all 15 deterministic tests pass; Ruff lint and strict mypy pass; readiness passes; gate-based tests and live fixture/API checks demonstrate source overlap, cache reuse, partial failure attribution, and path rejection.
-- Unresolved production risk: the full quality gate is not clean because Ruff reports `service.py` needs formatting. The API total-deadline 504 behavior was not independently exercised, and runtime checks used local deterministic fixtures rather than live upstream services.
+- Evidence supporting the decision: all 15 deterministic tests pass; Ruff lint, Ruff format, and strict mypy pass; readiness passes; gate-based tests and live fixture/API checks demonstrate source overlap, cache reuse, partial failure attribution, and path rejection.
+- Unresolved production risk: the API total-deadline 504 behavior was not independently exercised, and runtime checks used local deterministic fixtures rather than live upstream services. This sandbox requires `UV_CACHE_DIR=/tmp/dependency-intelligence-uv-cache` because its default uv cache path is inaccessible; this is specific to the sandbox, not the project configuration.
 - Why passing tests alone are or are not sufficient here: tests establish the covered contract behavior, while explicit fixture counters and responses provide runtime evidence for cache reuse and partial-source semantics. They do not establish production upstream availability or the untested total-deadline path.
