@@ -138,9 +138,13 @@ class DependencyScanner:
         supply_chain_task = asyncio.create_task(fetch_supply_chain())
         tasks = (metadata_task, vulnerabilities_task, supply_chain_task)
         try:
-            (metadata, metadata_failure), (vulnerabilities, vulnerability_failure), (
-                supply_chain,
-                supply_chain_failure,
+            (
+                (metadata, metadata_failure),
+                (vulnerabilities, vulnerability_failure),
+                (
+                    supply_chain,
+                    supply_chain_failure,
+                ),
             ) = await asyncio.gather(metadata_task, vulnerabilities_task, supply_chain_task)
         except BaseException:
             for task in tasks:
