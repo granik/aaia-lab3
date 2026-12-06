@@ -14,12 +14,12 @@ verification. “The AI suggested it” is not a rationale.
 
 ## Decision 2
 
-- Context:
-- Options considered:
-- Decision:
-- Consequences and risk:
-- Specification or acceptance criteria affected:
-- Evidence that will verify it:
+- **Context:** The OSV adapter was a TODO. SPEC point 4.2 requires a successful empty result when `vulns` is omitted, and deterministic merging of advisories connected by alias.
+- **Options considered:** Add response parsing and alias merging directly to the adapter OR reuse the existing OSV response model, parser and advisory merger.
+- **Decision:** Reused the existing schema and merger. The adapter now posts the exact PyPI coordinate to `/v1/query`, converts validated entries to domain advisories and returns them merged.
+- **Consequences and risk:** The full public source-adapter contract test also exercises the still-unimplemented deps.dev adapter.
+- **Specification or acceptance criteria affected:** SPEC point 4.2 and criterion AC-02 for OSV results and malformed responses.
+- **Evidence that will verify it:** Ruff check and the transitive-alias test passed. Focused inline checks passed for omitted vulns, merged aliases and representative, summary retention, and attributed schema failure. Only osv.py file changed.
 
 ## Decision 3
 
